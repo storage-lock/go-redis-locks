@@ -2,6 +2,7 @@ package redis_locks
 
 import (
 	"context"
+	"fmt"
 	"github.com/redis/go-redis/v9"
 	redis_storage "github.com/storage-lock/go-redis-storage"
 	storage_lock "github.com/storage-lock/go-storage-lock"
@@ -27,6 +28,10 @@ func NewRedisLockByClientWithOptions(ctx context.Context, client *redis.Client, 
 }
 
 func GetRedisLockFactoryByClient(ctx context.Context, client *redis.Client) (*storage_lock_factory.StorageLockFactory[*redis.Client], error) {
+	// nil 客户端会在初始化时直接 nil 解引用 panic，这里提前拒绝
+	if client == nil {
+		return nil, fmt.Errorf("client can not nil")
+	}
 	return redisClientStorageLockFactoryBeanFactory.GetOrInit(ctx, client, func(ctx context.Context) (*storage_lock_factory.StorageLockFactory[*redis.Client], error) {
 		connectionManager := redis_storage.NewRedisConnectionManagerFromClient(client)
 		options := redis_storage.NewRedisStorageOptions().SetConnectionManager(connectionManager)
